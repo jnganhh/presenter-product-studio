@@ -56,6 +56,21 @@
     <section class="stage-column" aria-label="導播主畫面">
       <div id="stageFrame" class="stage-frame">
         <canvas id="stageCanvas" width="1920" height="1080"></canvas>
+        <div id="camPermOverlay" hidden style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:28px; text-align:center; background:rgba(7,10,18,0.92); color:#f8fafc; z-index:15;">
+          <div style="font-size:2.4rem;">🎥</div>
+          <h2 id="camPermTitle" style="margin:0; font-size:1.25rem;">需要啟動相機權限</h2>
+          <p id="camPermDesc" style="margin:0; max-width:540px; font-size:0.9rem; color:#cbd5e1; line-height:1.6;">
+            請點擊下方按鈕授權瀏覽器使用相機與麥克風。如在編輯器內置預覽窗開啟，請複製網址到外部 <strong>Edge / Chrome / Safari</strong> 瀏覽器打開。
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button type="button" id="grantCamPermBtn" class="btn btn-primary" style="padding:10px 20px; font-size:0.95rem;">
+              🎥 點此授權並開啟鏡頭
+            </button>
+            <button type="button" id="copyCloudUrlOverlayBtn" class="btn" style="padding:10px 16px; font-size:0.9rem;">
+              📋 複製網址去 Edge / Chrome 開啟
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Tutorial Recording Toolkit: Live Annotation Pen & Step-by-Step Chapter Switcher -->

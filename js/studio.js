@@ -131,6 +131,11 @@ const topMicLabel = document.getElementById('topMicLabel');
 const pauseRecordBtn = document.getElementById('pauseRecordBtn');
 
 const stageFrame = document.getElementById('stageFrame');
+const camPermOverlay = document.getElementById('camPermOverlay');
+const camPermTitle = document.getElementById('camPermTitle');
+const camPermDesc = document.getElementById('camPermDesc');
+const grantCamPermBtn = document.getElementById('grantCamPermBtn');
+const copyCloudUrlOverlayBtn = document.getElementById('copyCloudUrlOverlayBtn');
 const modeTrackBtn = document.getElementById('modeTrackBtn');
 const modeDrawBtn = document.getElementById('modeDrawBtn');
 const vanishingPenChk = document.getElementById('vanishingPenChk');
@@ -221,7 +226,39 @@ function setupModernWebFallbacks() {
 /* =========================================================================
  * Camera Discovery & Dual-Stream Management (MacBook + iPhone Continuity)
  * ========================================================================= */
+function showCamPermOverlay(err = null) {
+  if (!camPermOverlay) return;
+  camPermOverlay.hidden = false;
+  const name = err?.name || '';
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    camPermTitle.textContent = '鏡頭正被另一個分頁或軟件佔用中';
+    camPermDesc.innerHTML =
+      '請先關閉舊的 <code>localhost:4321</code> 分頁或正在使用鏡頭的軟件（如 CZUR / Zoom），然後點擊下方按鈕重試。';
+  } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    camPermTitle.textContent = '這部電腦未偵測到任何鏡頭';
+    camPermDesc.textContent = '請確認 Webcam 或高拍儀 USB 線已插穩，再點擊下方按鈕重新偵測。';
+  } else {
+    camPermTitle.textContent = '點擊啟動相機與麥克風';
+    camPermDesc.innerHTML =
+      '首次在此電腦打開雲端網址，請點擊下方按鈕並按「允許 (Allow)」。<br>⚠️ 如你剛才直接點擊連結在<strong>編輯器內置預覽窗</strong>打開，請複製網址去外部 <strong>Edge / Chrome / Safari</strong> 開啟！';
+  }
+}
+
+function hideCamPermOverlay() {
+  if (camPermOverlay) camPermOverlay.hidden = true;
+}
+
 async function initCameras() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showCamPermOverlay();
+    camPermTitle.textContent = '當前瀏覽器環境不支援開啟相機';
+    camPermDesc.innerHTML =
+      '請確保使用 <code>https://</code> 網址，並在外部 <strong>Edge / Chrome / Safari</strong> 瀏覽器打開。';
+    return;
+  }
+
+  let camUnlocked = false;
+  let lastCamErr = null;
   try {
     // Request video + audio together so both camera and microphone labels unlock immediately
     const tempStream = await navigator.mediaDevices.getUserMedia({
@@ -229,16 +266,25 @@ async function initCameras() {
       audio: true,
     });
     tempStream.getTracks().forEach((t) => t.stop());
+    camUnlocked = true;
     await new Promise((r) => setTimeout(r, 120));
-  } catch {
-    // Fallback: try video-only if user denied mic or has no mic
+  } catch (err1) {
+    // Fallback: try video-only if computer has no microphone or user denied mic
     try {
       const vOnly = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       vOnly.getTracks().forEach((t) => t.stop());
+      camUnlocked = true;
       await new Promise((r) => setTimeout(r, 120));
-    } catch (err) {
-      console.warn('Camera permission warning:', err);
+    } catch (err2) {
+      lastCamErr = err2 || err1;
+      console.warn('Camera permission warning:', lastCamErr);
     }
+  }
+
+  if (camUnlocked) {
+    hideCamPermOverlay();
+  } else {
+    showCamPermOverlay(lastCamErr);
   }
 
   await refreshCameraList(true);
@@ -282,14 +328,18 @@ async function refreshCameraList(autoAssign = false) {
   presenterSelect.innerHTML = '';
   productSelect.innerHTML = '';
 
-  if (cams.length === 0) {
-    const opt = new Option('未偵測到鏡頭 (請允許瀏覽器相機權限)', '');
+  const validCams = cams.filter((c) => Boolean(c.deviceId));
+  if (validCams.length === 0) {
+    const opt = new Option('未授權或未偵測到鏡頭 (請點擊畫面中央按鈕開啟)', '');
     presenterSelect.add(opt.cloneNode(true));
     productSelect.add(opt);
+    showCamPermOverlay();
     return;
   }
 
-  cams.forEach((cam, i) => {
+  hideCamPermOverlay();
+
+  validCams.forEach((cam, i) => {
     const label = cam.label || `Camera ${i + 1}`;
     presenterSelect.add(new Option(label, cam.deviceId));
     productSelect.add(new Option(label, cam.deviceId));
@@ -297,11 +347,11 @@ async function refreshCameraList(autoAssign = false) {
 
   if (autoAssign || !state.presenterDeviceId || !state.productDeviceId) {
     const macCam =
-      cams.find((c) => /facetime|built-in|內置|macbook/i.test(c.label)) || cams[0];
+      validCams.find((c) => /facetime|built-in|內置|macbook|integrated|front/i.test(c.label)) || validCams[0];
     const prodCam =
-      cams.find((c) => isDocScannerLabel(c.label) && c.deviceId !== macCam.deviceId) ||
-      cams.find((c) => /iphone|continuity|desk\s*view|接續互通/i.test(c.label) && c.deviceId !== macCam.deviceId) ||
-      cams.find((c) => c.deviceId !== macCam.deviceId) ||
+      validCams.find((c) => isDocScannerLabel(c.label) && c.deviceId !== macCam.deviceId) ||
+      validCams.find((c) => /iphone|continuity|desk\s*view|接續互通/i.test(c.label) && c.deviceId !== macCam.deviceId) ||
+      validCams.find((c) => c.deviceId !== macCam.deviceId) ||
       macCam;
 
     state.presenterDeviceId = macCam.deviceId;
@@ -2392,7 +2442,21 @@ function bindEvents() {
     tracker.clearTarget();
   });
 
-  refreshCamsBtn.addEventListener('click', () => refreshCameraList(false));
+  refreshCamsBtn.addEventListener('click', () => initCameras());
+  if (grantCamPermBtn) {
+    grantCamPermBtn.addEventListener('click', () => initCameras());
+  }
+  if (copyCloudUrlOverlayBtn) {
+    copyCloudUrlOverlayBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        copyCloudUrlOverlayBtn.textContent = '✅ 已複製！請貼去 Edge / Chrome 打開';
+        setTimeout(() => {
+          copyCloudUrlOverlayBtn.textContent = '📋 複製網址去 Edge / Chrome 開啟';
+        }, 2400);
+      } catch {}
+    });
+  }
 
   swapCamsBtn.addEventListener('click', () => {
     const tmp = state.presenterDeviceId;
