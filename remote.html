@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>iPhone 11 Studio Deck Remote</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b14;
+      --card: #111827;
+      --card-hi: #1e293b;
+      --border: #283548;
+      --brand: #38bdf8;
+      --brand-on: #04131f;
+      --danger: #ef4444;
+      --success: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      accent-color: var(--brand);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top, 14px) 14px calc(env(safe-area-inset-bottom, 16px) + 14px);
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 100dvh;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px;
+    }
+    .conn-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--success);
+    }
+    .conn-dot.offline {
+      color: var(--danger);
+    }
+    .section-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 2px 2px -4px;
+    }
+    .scene-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .deck-btn {
+      padding: 15px 12px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .deck-btn:active {
+      transform: scale(0.98);
+    }
+    .deck-btn.active {
+      background: var(--brand);
+      color: var(--brand-on);
+      border-color: var(--brand);
+    }
+    .deck-btn.span-2 {
+      grid-column: span 2;
+    }
+    .deck-btn small {
+      font-size: 0.75rem;
+      font-weight: 500;
+      opacity: 0.82;
+    }
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+    .act-btn {
+      padding: 13px 8px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--card-hi);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+    .act-btn.on {
+      border-color: var(--brand);
+      color: var(--brand);
+    }
+    .act-btn.rec {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+    .zoom-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .zoom-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 28px;
+    }
+    .prompter-card {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .prompter-body {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <strong>📱 Studio Deck Remote</strong>
+    <span id="connStatus" class="conn-dot">● 已連線 MacBook</span>
+  </header>
+
+  <div class="section-label">導播鏡頭切換 (Scenes)</div>
+  <div class="scene-grid">
+    <button type="button" class="deck-btn span-2 active" data-scene="product-hero">
+      <span>1 · Product 主鏡 + 人像 PiP</span>
+      <small>全屏追蹤放大產品 · 角落顯示講者</small>
+    </button>
+    <button type="button" class="deck-btn" data-scene="presenter-loupe">
+      <span>2 · 講者 + 特寫窗</span>
+      <small>人像主鏡 + 懸浮放大鏡</small>
+    </button>
+    <button type="button" class="deck-btn" data-scene="side-by-side">
+      <span>3 · 雙鏡 50/50</span>
+      <small>左右並排同步展示</small>
+    </button>
+    <button type="button" class="deck-btn" data-scene="product-solo">
+      <span>4 · 純產品特寫</span>
+      <small>100% 產品追蹤</small>
+    </button>
+    <button type="button" class="deck-btn" data-scene="presenter-solo">
+      <span>5 · 純講者全屏</span>
+      <small>開場 / Q&A</small>
+    </button>
+  </div>
+
+  <div class="section-label">Product 追蹤與 AI 控制</div>
+  <div class="action-grid">
+    <button type="button" id="lockCenterBtn" class="act-btn">🎯 鎖定中央</button>
+    <button type="button" id="toggleTrackBtn" class="act-btn">⏯ 暫停/恢復</button>
+    <button type="button" id="clearTrackBtn" class="act-btn">✕ 清除追蹤</button>
+    <button type="button" id="gestureBtn" class="act-btn on">✋ AI 手勢</button>
+    <button type="button" id="bgBtn" class="act-btn on">✨ AI 去背切換</button>
+    <button type="button" id="hudBtn" class="act-btn on">⌜⌝ 對焦框</button>
+    <button type="button" id="spotBtn" class="act-btn">🔦 聚光燈</button>
+    <button type="button" id="micBtn" class="act-btn on">🎙️ 收音: 開</button>
+    <button type="button" id="ltBtn" class="act-btn">🏷️ 標題牌</button>
+  </div>
+
+  <div class="section-label">🎓 教學步驟章節 & 畫筆</div>
+  <div class="action-grid">
+    <button type="button" id="stepToggleBtn" class="act-btn">📑 步驟卡: 關</button>
+    <button type="button" id="prevStepRemoteBtn" class="act-btn">◀ 上一步</button>
+    <button type="button" id="nextStepRemoteBtn" class="act-btn">下一步 ▶</button>
+  </div>
+
+  <div class="zoom-card">
+    <div class="zoom-row">
+      <span>追蹤放大倍率 (Auto-Zoom)</span>
+      <span id="zoomLabel">2.0x</span>
+    </div>
+    <input type="range" id="zoomRange" min="1.1" max="3.8" step="0.1" value="2.0" aria-label="追蹤放大倍率">
+  </div>
+
+  <div class="action-grid" style="grid-template-columns: 1fr 1fr 1.6fr;">
+    <button type="button" id="clearDrawRemoteBtn" class="act-btn">🗑️ 清畫筆</button>
+    <button type="button" id="pauseRecBtn" class="act-btn" disabled>⏸ 暫停錄影</button>
+    <button type="button" id="recBtn" class="act-btn">● 開始錄影</button>
+  </div>
+
+  <div class="prompter-card">
+    <div class="section-label" style="margin:0;">📝 即時提詞講稿 (Teleprompter)</div>
+    <div id="prompterText" class="prompter-body">連線同步中...</div>
+  </div>
+
+  <script>
+    const sendCmd = async (command, value) => {
+      if (navigator.vibrate) navigator.vibrate(12);
+      await fetch('/api/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command, value, source: 'iphone-remote' }),
+      });
+    };
+
+    document.querySelectorAll('[data-scene]').forEach((btn) => {
+      btn.addEventListener('click', () => sendCmd('set-scene', btn.dataset.scene));
+    });
+
+    document.getElementById('lockCenterBtn').addEventListener('click', () => sendCmd('lock-center'));
+    document.getElementById('toggleTrackBtn').addEventListener('click', () => sendCmd('toggle-track'));
+    document.getElementById('clearTrackBtn').addEventListener('click', () => sendCmd('clear-track'));
+    document.getElementById('gestureBtn').addEventListener('click', () => sendCmd('toggle-gesture'));
+    document.getElementById('bgBtn').addEventListener('click', () => sendCmd('cycle-bg'));
+    document.getElementById('hudBtn').addEventListener('click', () => sendCmd('toggle-hud'));
+    document.getElementById('spotBtn').addEventListener('click', () => sendCmd('toggle-spotlight'));
+    document.getElementById('micBtn').addEventListener('click', () => sendCmd('toggle-mic'));
+    document.getElementById('ltBtn').addEventListener('click', () => sendCmd('toggle-lower-third'));
+    document.getElementById('stepToggleBtn').addEventListener('click', () => sendCmd('toggle-step-banner'));
+    document.getElementById('prevStepRemoteBtn').addEventListener('click', () => sendCmd('prev-step'));
+    document.getElementById('nextStepRemoteBtn').addEventListener('click', () => sendCmd('next-step'));
+    document.getElementById('clearDrawRemoteBtn').addEventListener('click', () => sendCmd('clear-drawings'));
+    document.getElementById('pauseRecBtn').addEventListener('click', () => sendCmd('pause-record'));
+    document.getElementById('recBtn').addEventListener('click', () => sendCmd('toggle-record'));
+
+    const zoomRange = document.getElementById('zoomRange');
+    const zoomLabel = document.getElementById('zoomLabel');
+    zoomRange.addEventListener('input', () => {
+      zoomLabel.textContent = Number(zoomRange.value).toFixed(1) + 'x';
+      sendCmd('set-zoom', Number(zoomRange.value));
+    });
+
+    const connStatus = document.getElementById('connStatus');
+    const es = new EventSource('/api/events');
+
+    es.onopen = () => {
+      connStatus.textContent = '● 已連線 MacBook';
+      connStatus.classList.remove('offline');
+    };
+    es.onerror = () => {
+      connStatus.textContent = '○ 重新連線中...';
+      connStatus.classList.add('offline');
+    };
+
+    es.addEventListener('state', (ev) => {
+      const s = JSON.parse(ev.data);
+      document.querySelectorAll('[data-scene]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.scene === s.scene);
+      });
+      document.getElementById('toggleTrackBtn').classList.toggle('on', Boolean(s.trackingActive));
+      document.getElementById('gestureBtn').classList.toggle('on', Boolean(s.gestureEnabled));
+      const bgBtn = document.getElementById('bgBtn');
+      bgBtn.classList.toggle('on', s.bgMode && s.bgMode !== 'none');
+      const bgLabels = {
+        'cutout-pip': '✨ 去背: 透明人像',
+        'bokeh': '📷 去背: 景深模糊',
+        'studio-bg': '🌑 去背: 暗色棚景',
+        'none': '○ 去背: 關閉',
+      };
+      if (s.bgMode && bgLabels[s.bgMode]) bgBtn.textContent = bgLabels[s.bgMode];
+      document.getElementById('hudBtn').classList.toggle('on', Boolean(s.showHud));
+      document.getElementById('spotBtn').classList.toggle('on', Boolean(s.spotlight));
+      const micBtn = document.getElementById('micBtn');
+      const micOn = s.includeMic !== false;
+      micBtn.classList.toggle('on', micOn);
+      micBtn.textContent = micOn ? '🎙️ 收音: 開' : '🔇 已靜音';
+      document.getElementById('ltBtn').classList.toggle('on', Boolean(s.lowerThirdVisible));
+
+      const stepToggleBtn = document.getElementById('stepToggleBtn');
+      stepToggleBtn.classList.toggle('on', Boolean(s.stepBannerVisible));
+      stepToggleBtn.textContent = s.stepBannerVisible
+        ? `📑 Step ${(s.currentStepIdx || 0) + 1}`
+        : '📑 步驟卡: 關';
+
+      const pauseRecBtn = document.getElementById('pauseRecBtn');
+      pauseRecBtn.disabled = !s.isRecording;
+      pauseRecBtn.classList.toggle('on', Boolean(s.isPaused));
+      pauseRecBtn.textContent = s.isPaused ? '▶ 繼續錄影' : '⏸ 暫停錄影';
+
+      const recBtn = document.getElementById('recBtn');
+      recBtn.classList.toggle('rec', Boolean(s.isRecording));
+      recBtn.textContent = s.isRecording ? '■ 停止並匯出' : '● 開始錄影';
+
+      if (document.activeElement !== zoomRange && s.zoomLevel) {
+        zoomRange.value = s.zoomLevel;
+        zoomLabel.textContent = Number(s.zoomLevel).toFixed(1) + 'x';
+      }
+      if (s.teleprompterText !== undefined) {
+        document.getElementById('prompterText').textContent = s.teleprompterText;
+      }
+    });
+  </script>
+</body>
+</html>

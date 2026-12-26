@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Presenter + Product Tracking Studio (MacBook & iPhone 11)</title>
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <!-- Top Studio Bar -->
+  <header class="topbar">
+    <div class="brand-group">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1 class="brand-title">Presenter & Product Tracking Studio</h1>
+      <span class="brand-sub">MacBook Webcam + iPhone 11</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="openIphoneGuideBtn" class="btn">
+        📱 iPhone 11 雙鏡接駁教學
+      </button>
+      <button type="button" id="openRemoteModalBtn" class="btn">
+        🎛️ iPhone 無線遙控 QR
+      </button>
+      <button type="button" id="floatPipBtn" class="btn" title="懸浮小視窗，一邊睇 Slides 一邊監看">
+        ⧉ 懸浮監看 (PiP)
+      </button>
+      <button type="button" id="cleanOutputBtn" class="btn btn-primary" title="彈出純淨無按鈕視窗，供 Zoom / Meet / Teams / OBS / Projector 分享">
+        📺 彈出 Clean Output 視窗
+      </button>
+      <button type="button" id="snapshotBtn" class="btn">
+        📸 截圖
+      </button>
+      <input type="file" id="repairVideoInput" accept=".mp4,.webm,.mkv,video/*" hidden>
+      <button type="button" id="repairVideoBtn" class="btn" title="將剛才 QuickTime 開唔到嘅舊錄影檔一鍵轉為 QuickTime 原生兼容 MP4">
+        🔧 修復舊 MP4
+      </button>
+      <button type="button" id="topMicToggleBtn" class="btn top-mic-pill" title="一鍵靜音 / 開啟錄影收音 (快捷鍵 M)">
+        <span id="topMicDot" class="top-mic-dot"></span>
+        <span id="topMicLabel">🎙️ 收音開</span>
+      </button>
+      <span id="recordTimer" class="record-timer" hidden>● 00:00</span>
+      <button type="button" id="pauseRecordBtn" class="btn" hidden title="暫停 / 繼續錄影 (快捷鍵 P) — 免剪接拍教學片神器">
+        ⏸ 暫停
+      </button>
+      <button type="button" id="recordBtn" class="btn btn-danger">
+        <span class="btn-label">開始錄影 (QuickTime MP4)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Studio Workspace -->
+  <main class="workspace">
+    <!-- Left: Interactive Master Compositor Stage & Scene Switcher -->
+    <section class="stage-column" aria-label="導播主畫面">
+      <div id="stageFrame" class="stage-frame">
+        <canvas id="stageCanvas" width="1920" height="1080"></canvas>
+      </div>
+
+      <!-- Tutorial Recording Toolkit: Live Annotation Pen & Step-by-Step Chapter Switcher -->
+      <div class="tutorial-bar" aria-label="教學片畫筆與步驟章節工具列">
+        <div class="tool-group">
+          <div class="mode-seg" role="group" aria-label="滑鼠互動模式">
+            <button type="button" id="modeTrackBtn" class="active" title="喺畫面點選或拉框追蹤產品 (按住 Shift 拖曳亦可隨時畫筆標註)">🎯 點選追蹤</button>
+            <button type="button" id="modeDrawBtn" title="直接喺畫面圈重點、畫箭嘴標示 (快捷鍵 D)">🖊️ 教學畫筆 (<kbd>D</kbd>)</button>
+          </div>
+
+          <button type="button" class="color-swatch active" data-pen-color="#ef4444" style="background:#ef4444;" aria-label="紅筆"></button>
+          <button type="button" class="color-swatch" data-pen-color="#facc15" style="background:#facc15;" aria-label="螢光黃筆"></button>
+          <button type="button" class="color-swatch" data-pen-color="#38bdf8" style="background:#38bdf8;" aria-label="天藍筆"></button>
+          <button type="button" class="color-swatch" data-pen-color="#10b981" style="background:#10b981;" aria-label="翠綠筆"></button>
+
+          <label class="check-label" style="margin-left:4px;" title="畫完 4 秒後自動優雅淡出消失，講書唔使手動擦黑板">
+            <input type="checkbox" id="vanishingPenChk" checked>
+            <span>✨ 4秒淡出雷射筆</span>
+          </label>
+
+          <button type="button" id="undoDrawBtn" class="btn" style="padding:4px 9px; font-size:0.77rem;">↩ 復原</button>
+          <button type="button" id="clearDrawBtn" class="btn" style="padding:4px 9px; font-size:0.77rem;">🗑️ 清空 (<kbd>X</kbd>)</button>
+        </div>
+
+        <div class="tool-group">
+          <label class="check-label" title="將右側提詞備忘每一行變成畫面左上角嘅教學步驟章節卡 (快捷鍵 S)">
+            <input type="checkbox" id="stepBannerChk">
+            <span><strong>📑 教學步驟卡</strong> (<kbd>S</kbd>)</span>
+          </label>
+          <button type="button" id="prevStepBtn" class="btn" style="padding:4px 9px; font-size:0.77rem;" title="上一步 [">◀ <kbd>[</kbd></button>
+          <span id="stepIndicatorText" style="font-size:0.78rem; font-weight:700; min-width:56px; text-align:center;">Step 1/4</span>
+          <button type="button" id="nextStepBtn" class="btn" style="padding:4px 9px; font-size:0.77rem;" title="下一步 ]"><kbd>]</kbd> ▶</button>
+        </div>
+      </div>
+
+      <div class="stage-hint-bar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span id="trackStatusBadge" class="status-pill" data-state="idle">
+            未鎖定 (喺畫面 Click / 拉框揀 Product)
+          </span>
+          <span>💡 教學貼士：追蹤模式下按住 <kbd>Shift</kbd> 拖曳可直接喺畫面畫重點；錄影途中按 <kbd>P</kbd> 可暫停換道具免剪片！</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span><kbd>1</kbd>–<kbd>5</kbd> 切鏡 · <kbd>D</kbd> 畫筆 · <kbd>[</kbd><kbd>]</kbd> 步驟 · <kbd>M</kbd> 靜音 · <kbd>P</kbd> 暫停錄影</span>
+          <button type="button" id="fullscreenStageBtn" class="btn">⛶ 全螢幕</button>
+        </div>
+      </div>
+
+      <!-- 5 Scene Layouts -->
+      <div class="scene-deck" role="group" aria-label="導播畫面佈局切換">
+        <button type="button" class="scene-btn active" data-scene="product-hero" aria-pressed="true">
+          <span class="scene-key">Scene 1</span>
+          <span class="scene-name">Product 主鏡 + 人像 PiP</span>
+          <span class="scene-desc">全屏追蹤產品 + 右下角講者</span>
+        </button>
+
+        <button type="button" class="scene-btn" data-scene="presenter-loupe" aria-pressed="false">
+          <span class="scene-key">Scene 2</span>
+          <span class="scene-name">講者主鏡 + 放大特寫窗</span>
+          <span class="scene-desc">MacBook 影人 + 懸浮產品放大鏡</span>
+        </button>
+
+        <button type="button" class="scene-btn" data-scene="side-by-side" aria-pressed="false">
+          <span class="scene-key">Scene 3</span>
+          <span class="scene-name">雙鏡 50/50 並排</span>
+          <span class="scene-desc">左邊講者 · 右邊產品自動追蹤</span>
+        </button>
+
+        <button type="button" class="scene-btn" data-scene="product-solo" aria-pressed="false">
+          <span class="scene-key">Scene 4</span>
+          <span class="scene-name">純 Product 特寫</span>
+          <span class="scene-desc">100% 專注產品細節追蹤</span>
+        </button>
+
+        <button type="button" class="scene-btn" data-scene="presenter-solo" aria-pressed="false">
+          <span class="scene-key">Scene 5</span>
+          <span class="scene-name">純講者畫面</span>
+          <span class="scene-desc">開場白 / 總結 Q&A 全屏人像</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Right: Camera Sources, Product Radar, Gimbal Tracking & Overlays -->
+    <aside class="sidebar" aria-label="鏡頭與追蹤控制面板">
+      <!-- 1. Product Full-View Radar -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🎯 Product 全景取景雷達 (可喺度 Click 新目標)</h2>
+        </div>
+        <div class="radar-box">
+          <canvas id="radarCanvas" width="480" height="270"></canvas>
+        </div>
+        <div class="confidence-bar" title="追蹤鎖定信心度">
+          <div id="confidenceFill" class="confidence-fill"></div>
+        </div>
+        <div class="btn-grid-2">
+          <button type="button" id="toggleTrackBtn" class="btn" disabled>暫停追蹤</button>
+          <button type="button" id="clearTrackBtn" class="btn" disabled>✕ 清除目標</button>
+        </div>
+      </div>
+
+      <!-- 1.5 Local AI Gesture Zoom & Background Removal -->
+      <div class="card" style="border-color: var(--brand);">
+        <div class="card-header">
+          <h2 class="card-title">✨ AI 手勢觸發放大 & 自動去背</h2>
+          <span id="aiStatusBadge" class="status-pill" data-state="locked" style="font-size:0.72rem; padding:2px 8px;">● 本地 AI</span>
+        </div>
+
+        <div class="field-row" style="flex-wrap:wrap;">
+          <label class="check-label">
+            <input type="checkbox" id="gestureEnableChk" checked>
+            <span><strong>✋ 手勢觸發放大</strong> (<kbd>G</kbd>)</span>
+          </label>
+          <label class="check-label" title="預設隱藏，避免寫字拍教學片時手指有藍色線跟住">
+            <input type="checkbox" id="showHandSkeletonChk">
+            <span>顯示手指藍線 (<kbd>K</kbd>)</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="gestureCamSelect">手勢偵測鏡頭</label>
+          <select id="gestureCamSelect">
+            <option value="product" selected>Product 鏡頭 (伸手直接指住件貨放大)</option>
+            <option value="presenter">講者鏡頭 (對住 MacBook 做手勢控場)</option>
+          </select>
+        </div>
+
+        <div style="font-size:0.75rem; color:var(--muted); line-height:1.5; background:var(--panel); padding:8px 10px; border-radius:8px; border:1px solid var(--border);">
+          <div>☝️ <strong>食指指住 0.6秒</strong> 或 👌 <strong>OK手勢</strong> → 自動鎖定指尖位置並放大追蹤</div>
+          <div>✋ <strong>五指張開手掌</strong> → 平滑 Zoom Out 回全景</div>
+          <div>✌️ <strong>V 勝利手勢</strong> → 秒切「產品主鏡 ↔ 講者特寫窗」</div>
+        </div>
+
+        <div class="field" style="padding-top:2px;">
+          <label class="field-label" for="bgModeSelect">✨ 講者 AI 自動去背模式 (<kbd>B</kbd>)</label>
+          <select id="bgModeSelect">
+            <option value="cutout-pip" selected>✨ 透明無框退地人像 (Keynote 懸浮講者)</option>
+            <option value="bokeh">📷 單反光學景深模糊 (Portrait Bokeh)</option>
+            <option value="studio-bg">🌑 專業暗色發佈會背景 (Dark Studio)</option>
+            <option value="none">關閉去背 (原始鏡頭背景)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 2. Dual Camera Assignment -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🎥 雙鏡頭來源設定</h2>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="swapCamsBtn" class="btn" style="padding:4px 8px; font-size:0.75rem;" title="對調人像與產品鏡頭">⇄ 對調</button>
+            <button type="button" id="refreshCamsBtn" class="btn" style="padding:4px 8px; font-size:0.75rem;">↻ 重新掃描</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="presenterCamSelect">講者鏡頭 (MacBook Pro Webcam)</label>
+            <label class="check-label">
+              <input type="checkbox" id="mirrorPresenter" checked>
+              <span>鏡像</span>
+            </label>
+          </div>
+          <select id="presenterCamSelect"></select>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="productCamSelect">產品鏡頭 (ET13R 高拍儀 / iPhone 11)</label>
+            <div style="display:flex; gap:8px;">
+              <label class="check-label" title="高拍儀擺放倒轉時可一鍵翻正 180°">
+                <input type="checkbox" id="rotateProduct180">
+                <span>旋轉180°</span>
+              </label>
+              <label class="check-label">
+                <input type="checkbox" id="mirrorProduct">
+                <span>鏡像</span>
+              </label>
+            </div>
+          </div>
+          <select id="productCamSelect"></select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="productResSelect">產品鏡解像度兼容模式 (解決高拍儀黑畫面)</label>
+          <select id="productResSelect">
+            <option value="auto" selected>自動智能適配 (自動偵測高拍儀防黑屏)</option>
+            <option value="doc-4-3">高拍儀 4:3 穩定模式 (1280×960 / 1024×768)</option>
+            <option value="doc-hd">高拍儀 1600×1200 高清 4:3</option>
+            <option value="720p">兼容 720p (1280×720)</option>
+            <option value="1080p">全高清 1080p (1920×1080)</option>
+            <option value="native">純硬件預設 (無任何解像度限制)</option>
+          </select>
+          <div id="productCamStatus" style="font-size:0.74rem; color:var(--muted); line-height:1.4; padding-top:2px;">
+            準備連接鏡頭...
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.5 Recording Audio Mixer & Microphone Settings -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🎙️ 錄影收音設定 (Audio)</h2>
+          <label class="check-label">
+            <input type="checkbox" id="includeMicChk" checked>
+            <span>啟用收音 (<kbd>M</kbd>)</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="audioInputSelect">麥克風輸入來源 (錄影途中可無縫切換)</label>
+          <select id="audioInputSelect"></select>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <span class="field-label">實時收音電平 (對麥克風講嘢測試)</span>
+            <span id="audioLevelText" style="font-size:0.75rem; font-weight:700; color:var(--muted);">-∞ dB</span>
+          </div>
+          <div id="vuMeterBox" class="vu-meter" title="綠色=正常 · 黃色=洪亮 · 紅色=過大爆音">
+            <div id="vuMeterFill" class="vu-fill"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="micGainSlider">收音音量增益 (Mic Gain)</label>
+            <span id="micGainVal" style="font-size:0.8rem; font-weight:700;">100%</span>
+          </div>
+          <input type="range" id="micGainSlider" min="0" max="250" step="5" value="100">
+        </div>
+
+        <div class="field-row" style="padding-top:2px; flex-wrap:wrap;">
+          <label class="check-label" title="開啟硬件回音消除 + 85Hz 低切濾波 + 人聲穩壓，消除房間空曠回音與冷氣低頻">
+            <input type="checkbox" id="audioCleanModeChk" checked>
+            <span>人聲防回音 & 降噪濾波</span>
+          </label>
+          <label class="check-label" title="撳開始錄影時先倒數 3-2-1 畀你擺好手勢同教材">
+            <input type="checkbox" id="countdownChk" checked>
+            <span>⏱️ 開錄 3秒倒數</span>
+          </label>
+        </div>
+
+        <button type="button" id="testMicBtn" class="btn" style="width:100%;" title="先錄 3 秒再自動播返畀你聽，100% 避免喇叭即時回音嘯叫！">
+          🔊 錄音試聽 3 秒 (零回音試咪)
+        </button>
+      </div>
+
+      <!-- 3. Virtual Gimbal & Tracking Controls -->
+      <div class="card">
+        <h2 class="card-title">🔍 自動追蹤雲台參數</h2>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="zoomSlider">追蹤放大倍率 (Auto-Zoom)</label>
+            <span id="zoomVal" style="font-size:0.8rem; font-weight:700;">2.0x</span>
+          </div>
+          <input type="range" id="zoomSlider" min="1.1" max="3.8" step="0.1" value="2.0">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="smoothSlider">雲台跟鏡速度</label>
+            <span id="smoothVal" style="font-size:0.8rem; font-weight:700;">自然順滑</span>
+          </div>
+          <input type="range" id="smoothSlider" min="0.05" max="0.32" step="0.01" value="0.14">
+        </div>
+
+        <div class="field-row" style="padding-top:2px;">
+          <label class="check-label">
+            <input type="checkbox" id="showHudChk" checked>
+            <span>顯示科技對焦框 (<kbd>H</kbd>)</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="spotlightChk">
+            <span>聚光燈壓暗背景</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 4. PiP & Lower-Third Product Overlay -->
+      <div class="card">
+        <h2 class="card-title">🏷️ PiP 位置與產品標題牌</h2>
+
+        <div class="btn-grid-2">
+          <div class="field">
+            <label class="field-label" for="pipPosSelect">子畫面角落</label>
+            <select id="pipPosSelect">
+              <option value="bottom-right" selected>右下角</option>
+              <option value="bottom-left">左下角</option>
+              <option value="top-right">右上角</option>
+              <option value="top-left">左上角</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="pipShapeSelect">講者 PiP 外框</label>
+            <select id="pipShapeSelect">
+              <option value="circle" selected>圓形頭像</option>
+              <option value="rounded">16:9 圓角窗</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="check-label">
+          <input type="checkbox" id="lowerThirdChk">
+          <span>顯示產品標題條 Lower-Third (<kbd>L</kbd>)</span>
+        </label>
+
+        <div class="field">
+          <input type="text" id="productTitleInput" value="Product Demo" placeholder="產品名稱 / 型號" aria-label="產品名稱">
+        </div>
+        <div class="field">
+          <input type="text" id="productSubtitleInput" value="Live Feature Showcase" placeholder="重點賣點 / 規格" aria-label="產品副標題">
+        </div>
+      </div>
+
+      <!-- 5. Tutorial Chapters & Teleprompter Notes Synced to iPhone Remote -->
+      <div class="card">
+        <h2 class="card-title">📑 教學步驟章節 & 提詞大綱 (每行 = 1 個 Step)</h2>
+        <textarea id="teleprompterInput" aria-label="教學步驟章節與提詞大綱">1. 準備工具與材料介紹
+2. 核心結構與重點細節拆解
+3. 實操示範與常見錯誤提醒
+4. 重點總結與練習建議</textarea>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal 1: iPhone 11 Wireless Remote QR Dialog -->
+  <dialog id="remoteDialog" closedby="any" aria-labelledby="remoteDialogTitle">
+    <h1 id="remoteDialogTitle" class="dialog-title">🎛️ iPhone 11 無線導播遙控台</h1>
+    <p class="dialog-desc">
+      確保 iPhone 11 與 MacBook 連住同一個 Wi-Fi，用 iPhone 相機掃描下面 QR Code，即可喺手機一鍵切 Scene、鎖定追蹤、Zoom In/Out 同睇提詞講稿！
+    </p>
+    <div class="qr-showcase">
+      <div id="qrContainer" aria-live="polite"></div>
+      <code id="remoteUrlText" class="url-code">http://localhost:4321/remote.html</code>
+      <button type="button" id="copyRemoteBtn" class="btn">複製網址</button>
+    </div>
+    <form method="dialog" class="dialog-footer">
+      <button type="submit" class="btn btn-primary" autofocus>完成</button>
+    </form>
+  </dialog>
+
+  <!-- Modal 2: iPhone 11 Continuity Camera Setup Guide -->
+  <dialog id="iphoneGuideDialog" closedby="any" aria-labelledby="iphoneGuideTitle">
+    <h1 id="iphoneGuideTitle" class="dialog-title">📱 點樣將 iPhone 11 變成高清 Product 鏡頭？</h1>
+    <p class="dialog-desc">
+      macOS 內置 <strong>接續互通相機 (Continuity Camera)</strong> 原生支援 iPhone 11（iOS 16+），免裝任何第三方手機 App！
+    </p>
+    <ol class="guide-steps">
+      <li>確保 MacBook Pro 同 iPhone 11 登入<strong>同一個 Apple ID</strong>，並開啟 Wi-Fi 及 Bluetooth（<strong>插住 Lightning USB 線更穩、零延遲兼同時叉電</strong>）。</li>
+      <li>喺 iPhone 11 前往：<strong>設定 → 一般 → AirPlay 與接續互通 → 開啟「接續互通相機」</strong>。</li>
+      <li>將 iPhone 11 架喺支架對住件 Product（橫放），然後撳本頁右邊嘅 <strong>「↻ 重新掃描」</strong>。</li>
+      <li>喺「產品鏡頭」下拉選單揀 <strong>iPhone 11 Camera</strong>，「講者鏡頭」揀 <strong>FaceTime HD Camera</strong> 即完成雙鏡導播！</li>
+      <li><em>Bonus：</em>即使 iPhone 11 做緊 Continuity Camera，你依然可以打開 Safari 入無線遙控台做埋觸控切換器（或者單用 MacBook 鍵盤 <kbd>1</kbd>–<kbd>5</kbd> 操控）。</li>
+    </ol>
+    <form method="dialog" class="dialog-footer">
+      <button type="submit" class="btn btn-primary" autofocus>明白，即刻試！</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="./js/studio.js"></script>
+</body>
+</html>
